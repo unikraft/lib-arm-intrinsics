@@ -38,5 +38,30 @@ $(eval $(call addlib_s,libarm_intrinsics,$(CONFIG_LIBARM_INTRINSICS)))
 ################################################################################
 # Library includes
 ################################################################################
-CINCLUDES-$(CONFIG_LIBARM_INTRINSICS_GCC) += -I$(LIBARM_INTRINSICS_BASE)/include/gcc
-CXXINCLUDES-$(CONFIG_LIBARM_INTRINSICS_GCC) += -I$(LIBARM_INTRINSICS_BASE)/include/gcc
+# -nostdinc hides the compiler's headers; expose only its arm_*.h ones
+LIBARM_INTRINSICS_INCLUDE = $(LIBARM_INTRINSICS_BUILD)/include
+
+ifeq ($(CONFIG_LIBARM_INTRINSICS),y)
+LIBARM_INTRINSICS_CC_INCLUDE := $(shell $(CC) -print-file-name=include)
+# Link again when the compiler changes
+ifneq ($(shell cat $(LIBARM_INTRINSICS_BUILD)/.prepared 2>/dev/null),$(LIBARM_INTRINSICS_CC_INCLUDE))
+.PHONY: $(LIBARM_INTRINSICS_BUILD)/.prepared
+endif
+endif
+
+$(LIBARM_INTRINSICS_BUILD)/.prepared:
+	$(call verbose_cmd,LN,libarm_intrinsics: arm_*.h,\
+		if ! ls $(LIBARM_INTRINSICS_CC_INCLUDE)/arm_*.h >/dev/null 2>&1; then \
+			echo "libarm_intrinsics: no arm_*.h in $(LIBARM_INTRINSICS_CC_INCLUDE) ($(CC))" >&2; \
+			exit 1; \
+		fi && \
+		mkdir -p $(LIBARM_INTRINSICS_INCLUDE) && \
+		rm -f $(LIBARM_INTRINSICS_INCLUDE)/arm_*.h && \
+		ln -sf $(LIBARM_INTRINSICS_CC_INCLUDE)/arm_*.h \
+			$(LIBARM_INTRINSICS_INCLUDE)/ && \
+		echo $(LIBARM_INTRINSICS_CC_INCLUDE) > $@)
+
+UK_PREPARE-$(CONFIG_LIBARM_INTRINSICS) += $(LIBARM_INTRINSICS_BUILD)/.prepared
+
+CINCLUDES-$(CONFIG_LIBARM_INTRINSICS) += -I$(LIBARM_INTRINSICS_INCLUDE)
+CXXINCLUDES-$(CONFIG_LIBARM_INTRINSICS) += -I$(LIBARM_INTRINSICS_INCLUDE)
