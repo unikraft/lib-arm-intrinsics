@@ -3,10 +3,3 @@ menuconfig LIBARM_INTRINSICS
     depends on ARCH_ARM_64
     select FPSIMD
     default n
-
-if LIBARM_INTRINSICS
-
-config LIBARM_INTRINSICS_GCC
-	bool "Use the intrinsics from GCC (GNUv3)"
-	default y
-endif
