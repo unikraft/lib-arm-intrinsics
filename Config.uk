@@ -1,5 +1,7 @@
 menuconfig LIBARM_INTRINSICS
     bool "Arm Neon Intrinsics"
+    depends on ARCH_ARM_64
+    select FPSIMD
     default n
 
 if LIBARM_INTRINSICS
